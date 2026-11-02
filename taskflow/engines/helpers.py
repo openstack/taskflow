@@ -74,8 +74,9 @@ def _fetch_validate_factory(flow_factory):
         factory_name = reflection.get_callable_name(flow_factory)
         try:
             reimported = _fetch_factory(factory_name)
-            assert reimported == factory_fun  # noqa: S101
-        except (ImportError, AssertionError):
+            if reimported != factory_fun:
+                raise ImportError("reimported is different from factory_fun")
+        except ImportError:
             raise ValueError(
                 'Flow factory %r is not reimportable by name %s'
                 % (factory_fun, factory_name)
