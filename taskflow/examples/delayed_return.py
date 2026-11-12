@@ -62,7 +62,6 @@ class PokeFutureListener(base.Listener):
 
 class Hi(task.Task):
     def execute(self):
-        # raise IOError("I broken")
         return 'hi'
 
 

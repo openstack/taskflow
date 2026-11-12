@@ -92,9 +92,9 @@ class ZookeeperBoardTestMixin(base.BoardTestMixin):
     def test_posting_no_post(self):
         with base.connect_close(self.board):
             with mock.patch.object(self.client, 'create') as create_func:
-                create_func.side_effect = IOError("Unable to post")
+                create_func.side_effect = OSError("Unable to post")
                 self.assertRaises(
-                    IOError,
+                    OSError,
                     self.board.post,
                     'test',
                     p_utils.temporary_log_book(),

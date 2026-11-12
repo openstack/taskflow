@@ -498,7 +498,7 @@ def capture_failure():
         ...
         >>>
         >>> try:
-        ...     raise IOError("Broken")
+        ...     raise OSError("Broken")
         ... except Exception:
         ...     with misc.capture_failure() as fail:
         ...         print("Activating cleanup")
@@ -506,7 +506,7 @@ def capture_failure():
         ...         save_failure(fail)
         ...
         Activating cleanup
-        Saving Failure: IOError: Broken
+        Saving Failure: OSError: Broken
 
     """
     exc_info = sys.exc_info()
