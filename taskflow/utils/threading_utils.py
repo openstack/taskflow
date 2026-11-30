@@ -12,7 +12,6 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
-import _thread
 import collections
 import multiprocessing
 import threading
@@ -29,7 +28,7 @@ def is_alive(thread):
 
 def get_ident():
     """Return the 'thread identifier' of the current thread."""
-    return _thread.get_ident()
+    return threading.get_ident()
 
 
 def get_optimal_thread_count(default=2):
