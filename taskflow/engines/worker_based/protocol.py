@@ -216,19 +216,15 @@ class Notify(Message):
         except su.ValidationError as e:
             cls_name = reflection.get_class_name(cls, fully_qualified=False)
             if response:
-                excp.raise_with_cause(
-                    excp.InvalidFormat,
-                    "%s message response data not of the"
-                    " expected format: %s" % (cls_name, e.message),
-                    cause=e,
-                )
+                raise excp.InvalidFormat(
+                    "%s message response data not of the expected format: %s"
+                    % (cls_name, e.message)
+                ) from e
             else:
-                excp.raise_with_cause(
-                    excp.InvalidFormat,
-                    "%s message sender data not of the"
-                    " expected format: %s" % (cls_name, e.message),
-                    cause=e,
-                )
+                raise excp.InvalidFormat(
+                    "%s message sender data not of the expected format: %s"
+                    % (cls_name, e.message)
+                ) from e
 
 
 _WorkUnit = collections.namedtuple(
@@ -436,12 +432,10 @@ class Request(Message):
             su.schema_validate(data, cls.SCHEMA)
         except su.ValidationError as e:
             cls_name = reflection.get_class_name(cls, fully_qualified=False)
-            excp.raise_with_cause(
-                excp.InvalidFormat,
-                "%s message response data not of the"
-                " expected format: %s" % (cls_name, e.message),
-                cause=e,
-            )
+            raise excp.InvalidFormat(
+                "%s message response data not of the expected format: %s"
+                % (cls_name, e.message)
+            ) from e
         else:
             # Validate all failure dictionaries that *may* be present...
             failures = []
@@ -575,12 +569,10 @@ class Response(Message):
             su.schema_validate(data, cls.SCHEMA)
         except su.ValidationError as e:
             cls_name = reflection.get_class_name(cls, fully_qualified=False)
-            excp.raise_with_cause(
-                excp.InvalidFormat,
-                "%s message response data not of the"
-                " expected format: %s" % (cls_name, e.message),
-                cause=e,
-            )
+            raise excp.InvalidFormat(
+                "%s message response data not of the expected format: %s"
+                % (cls_name, e.message)
+            ) from e
         else:
             state = data['state']
             if state == FAILURE and 'result' in data:

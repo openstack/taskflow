@@ -912,8 +912,8 @@ class RetryDetail(AtomDetail):
         """The last result that was produced."""
         try:
             return self.results[-1][0]
-        except IndexError:
-            exc.raise_with_cause(exc.NotFound, "Last results not found")
+        except IndexError as e:
+            raise exc.NotFound("Last results not found") from e
 
     @property
     def last_failures(self):
@@ -928,8 +928,8 @@ class RetryDetail(AtomDetail):
         """
         try:
             return self.results[-1][1]
-        except IndexError:
-            exc.raise_with_cause(exc.NotFound, "Last failures not found")
+        except IndexError as e:
+            raise exc.NotFound("Last failures not found") from e
 
     def put(self, state, result):
         """Puts a result (acquired in the given state) into this detail.

@@ -342,10 +342,10 @@ class Connection(path_based.PathBasedConnection):
                 yield
             except exc.TaskFlowException:
                 raise
-            except Exception:
-                exc.raise_with_cause(
-                    exc.StorageFailure, "Storage backend internal error"
-                )
+            except Exception as e:
+                raise exc.StorageFailure(
+                    "Storage backend internal error"
+                ) from e
 
     def _join_path(self, *parts):
         return pp.join(*parts)

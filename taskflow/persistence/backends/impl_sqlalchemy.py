@@ -429,20 +429,18 @@ class Connection(base.Connection):
                             self._metadata.create_all(bind=conn)
                     else:
                         migration.db_sync(conn)
-        except sa_exc.SQLAlchemyError:
-            exc.raise_with_cause(
-                exc.StorageFailure, "Failed upgrading database version"
-            )
+        except sa_exc.SQLAlchemyError as e:
+            raise exc.StorageFailure(
+                "Failed upgrading database version"
+            ) from e
 
     def clear_all(self):
         try:
             logbooks = self._tables.logbooks
             with self._engine.begin() as conn:
                 conn.execute(logbooks.delete())
-        except sa_exc.DBAPIError:
-            exc.raise_with_cause(
-                exc.StorageFailure, "Failed clearing all entries"
-            )
+        except sa_exc.DBAPIError as e:
+            raise exc.StorageFailure("Failed clearing all entries") from e
 
     def update_atom_details(self, atom_detail):
         try:
@@ -454,19 +452,18 @@ class Connection(base.Connection):
                 row = conn.execute(q).first()
                 if not row:
                     raise exc.NotFound(
-                        "No atom details found with uuid"
-                        " '%s'" % atom_detail.uuid
+                        "No atom details found with uuid '%s'"
+                        % atom_detail.uuid
                     )
                 row = row._mapping
                 e_ad = self._converter.convert_atom_detail(row)
                 self._update_atom_details(conn, atom_detail, e_ad)
             return e_ad
-        except sa_exc.SQLAlchemyError:
-            exc.raise_with_cause(
-                exc.StorageFailure,
-                "Failed updating atom details"
-                " with uuid '%s'" % atom_detail.uuid,
-            )
+        except sa_exc.SQLAlchemyError as e:
+            raise exc.StorageFailure(
+                "Failed updating atom details with uuid '%s'"
+                % atom_detail.uuid
+            ) from e
 
     def _insert_flow_details(self, conn, fd, parent_uuid):
         value = fd.to_dict()
@@ -522,12 +519,11 @@ class Connection(base.Connection):
                 self._converter.populate_flow_detail(conn, e_fd)
                 self._update_flow_details(conn, flow_detail, e_fd)
             return e_fd
-        except sa_exc.SQLAlchemyError:
-            exc.raise_with_cause(
-                exc.StorageFailure,
-                "Failed updating flow details with"
-                " uuid '%s'" % flow_detail.uuid,
-            )
+        except sa_exc.SQLAlchemyError as e:
+            raise exc.StorageFailure(
+                "Failed updating flow details with uuid '%s'"
+                % flow_detail.uuid
+            ) from e
 
     def destroy_logbook(self, book_uuid):
         try:
@@ -539,11 +535,10 @@ class Connection(base.Connection):
                     raise exc.NotFound(
                         "No logbook found with uuid '%s'" % book_uuid
                     )
-        except sa_exc.DBAPIError:
-            exc.raise_with_cause(
-                exc.StorageFailure,
-                "Failed destroying logbook '%s'" % book_uuid,
-            )
+        except sa_exc.DBAPIError as e:
+            raise exc.StorageFailure(
+                "Failed destroying logbook '%s'" % book_uuid
+            ) from e
 
     def save_logbook(self, book):
         try:
@@ -574,10 +569,10 @@ class Connection(base.Connection):
                     for fd in book:
                         self._insert_flow_details(conn, fd, book.uuid)
                     return book
-        except sa_exc.DBAPIError:
-            exc.raise_with_cause(
-                exc.StorageFailure, "Failed saving logbook '%s'" % book.uuid
-            )
+        except sa_exc.DBAPIError as e:
+            raise exc.StorageFailure(
+                "Failed saving logbook '%s'" % book.uuid
+            ) from e
 
     def get_logbook(self, book_uuid, lazy=False):
         try:
@@ -594,10 +589,10 @@ class Connection(base.Connection):
                 if not lazy:
                     self._converter.populate_book(conn, book)
                 return book
-        except sa_exc.DBAPIError:
-            exc.raise_with_cause(
-                exc.StorageFailure, "Failed getting logbook '%s'" % book_uuid
-            )
+        except sa_exc.DBAPIError as e:
+            raise exc.StorageFailure(
+                "Failed getting logbook '%s'" % book_uuid
+            ) from e
 
     def get_logbooks(self, lazy=False):
         gathered = []
@@ -610,8 +605,8 @@ class Connection(base.Connection):
                     if not lazy:
                         self._converter.populate_book(conn, book)
                     gathered.append(book)
-        except sa_exc.DBAPIError:
-            exc.raise_with_cause(exc.StorageFailure, "Failed getting logbooks")
+        except sa_exc.DBAPIError as e:
+            raise exc.StorageFailure("Failed getting logbooks") from e
         for book in gathered:
             yield book
 
@@ -623,11 +618,10 @@ class Connection(base.Connection):
                     if not lazy:
                         self._converter.populate_flow_detail(conn, fd)
                     gathered.append(fd)
-        except sa_exc.DBAPIError:
-            exc.raise_with_cause(
-                exc.StorageFailure,
-                "Failed getting flow details in logbook '%s'" % book_uuid,
-            )
+        except sa_exc.DBAPIError as e:
+            raise exc.StorageFailure(
+                "Failed getting flow details in logbook '%s'" % book_uuid
+            ) from e
         yield from gathered
 
     def get_flow_details(self, fd_uuid, lazy=False):
@@ -647,11 +641,10 @@ class Connection(base.Connection):
                 if not lazy:
                     self._converter.populate_flow_detail(conn, fd)
                 return fd
-        except sa_exc.SQLAlchemyError:
-            exc.raise_with_cause(
-                exc.StorageFailure,
-                "Failed getting flow details with uuid '%s'" % fd_uuid,
-            )
+        except sa_exc.SQLAlchemyError as e:
+            raise exc.StorageFailure(
+                "Failed getting flow details with uuid '%s'" % fd_uuid
+            ) from e
 
     def get_atom_details(self, ad_uuid):
         try:
@@ -667,11 +660,10 @@ class Connection(base.Connection):
                     )
                 row = row._mapping
                 return self._converter.convert_atom_detail(row)
-        except sa_exc.SQLAlchemyError:
-            exc.raise_with_cause(
-                exc.StorageFailure,
-                "Failed getting atom details with uuid '%s'" % ad_uuid,
-            )
+        except sa_exc.SQLAlchemyError as e:
+            raise exc.StorageFailure(
+                "Failed getting atom details with uuid '%s'" % ad_uuid
+            ) from e
 
     def get_atoms_for_flow(self, fd_uuid):
         gathered = []
@@ -679,11 +671,10 @@ class Connection(base.Connection):
             with self._engine.connect() as conn:
                 for ad in self._converter.atom_query_iter(conn, fd_uuid):
                     gathered.append(ad)
-        except sa_exc.DBAPIError:
-            exc.raise_with_cause(
-                exc.StorageFailure,
-                "Failed getting atom details in flow detail '%s'" % fd_uuid,
-            )
+        except sa_exc.DBAPIError as e:
+            raise exc.StorageFailure(
+                "Failed getting atom details in flow detail '%s'" % fd_uuid
+            ) from e
         yield from gathered
 
     def close(self):

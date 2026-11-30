@@ -34,13 +34,9 @@ def _storagefailure_wrapper():
     except exc.TaskFlowException:
         raise
     except FileNotFoundError as e:
-        exc.raise_with_cause(
-            exc.NotFound, 'Item not found: %s' % e.filename, cause=e
-        )
+        raise exc.NotFound('Item not found: %s' % e.filename) from e
     except Exception as e:
-        exc.raise_with_cause(
-            exc.StorageFailure, "Storage backend internal error", cause=e
-        )
+        raise exc.StorageFailure("Storage backend internal error") from e
 
 
 class DirBackend(path_based.PathBasedBackend):

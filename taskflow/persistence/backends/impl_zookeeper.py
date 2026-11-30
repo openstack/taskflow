@@ -78,10 +78,8 @@ class ZkBackend(path_based.PathBasedBackend):
             return
         try:
             k_utils.finalize_client(self._client)
-        except (k_exc.KazooException, k_exc.ZookeeperError):
-            exc.raise_with_cause(
-                exc.StorageFailure, "Unable to finalize client"
-            )
+        except (k_exc.KazooException, k_exc.ZookeeperError) as e:
+            raise exc.StorageFailure("Unable to finalize client") from e
 
 
 class ZkConnection(path_based.PathBasedConnection):
@@ -103,24 +101,18 @@ class ZkConnection(path_based.PathBasedConnection):
         """
         try:
             yield
-        except self._client.handler.timeout_exception:
-            exc.raise_with_cause(exc.StorageFailure, "Storage backend timeout")
-        except k_exc.SessionExpiredError:
-            exc.raise_with_cause(
-                exc.StorageFailure, "Storage backend session has expired"
-            )
-        except k_exc.NoNodeError:
-            exc.raise_with_cause(
-                exc.NotFound, "Storage backend node not found"
-            )
-        except k_exc.NodeExistsError:
-            exc.raise_with_cause(
-                exc.Duplicate, "Storage backend duplicate node"
-            )
-        except (k_exc.KazooException, k_exc.ZookeeperError):
-            exc.raise_with_cause(
-                exc.StorageFailure, "Storage backend internal error"
-            )
+        except self._client.handler.timeout_exception as e:
+            raise exc.StorageFailure("Storage backend timeout") from e
+        except k_exc.SessionExpiredError as e:
+            raise exc.StorageFailure(
+                "Storage backend session has expired"
+            ) from e
+        except k_exc.NoNodeError as e:
+            raise exc.NotFound("Storage backend node not found") from e
+        except k_exc.NodeExistsError as e:
+            raise exc.Duplicate("Storage backend duplicate node") from e
+        except (k_exc.KazooException, k_exc.ZookeeperError) as e:
+            raise exc.StorageFailure("Storage backend internal error") from e
 
     def _join_path(self, *parts):
         return paths.join(*parts)
@@ -168,8 +160,7 @@ class ZkConnection(path_based.PathBasedConnection):
                     self._conf.get('check_compatible'), default=True
                 ):
                     k_utils.check_compatible(self._client, MIN_ZK_VERSION)
-            except exc.IncompatibleVersion:
-                exc.raise_with_cause(
-                    exc.StorageFailure,
-                    "Backend storage is not a compatible version",
-                )
+            except exc.IncompatibleVersion as e:
+                raise exc.StorageFailure(
+                    "Backend storage is not a compatible version"
+                ) from e

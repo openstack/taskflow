@@ -46,17 +46,16 @@ def _translate_failures():
     """Translates common redis exceptions into taskflow exceptions."""
     try:
         yield
-    except redis_exceptions.ConnectionError:
-        exc.raise_with_cause(exc.JobFailure, "Failed to connect to redis")
-    except redis_exceptions.TimeoutError:
-        exc.raise_with_cause(
-            exc.JobFailure,
-            "Failed to communicate with redis, connection timed out",
-        )
-    except redis_exceptions.RedisError:
-        exc.raise_with_cause(
-            exc.JobFailure, "Failed to communicate with redis, internal error"
-        )
+    except redis_exceptions.ConnectionError as e:
+        raise exc.JobFailure("Failed to connect to redis") from e
+    except redis_exceptions.TimeoutError as e:
+        raise exc.JobFailure(
+            "Failed to communicate with redis, connection timed out"
+        ) from e
+    except redis_exceptions.RedisError as e:
+        raise exc.JobFailure(
+            "Failed to communicate with redis, internal error"
+        ) from e
 
 
 @functools.total_ordering
@@ -777,21 +776,20 @@ return cmsgpack.pack(result)
     def _dumps(obj):
         try:
             return msgpackutils.dumps(obj)
-        except Exception:
-            exc.raise_with_cause(
-                exc.JobFailure, "Failed to serialize object to msgpack blob"
-            )
+        except Exception as e:
+            raise exc.JobFailure(
+                "Failed to serialize object to msgpack blob"
+            ) from e
 
     @staticmethod
     def _loads(blob, root_types=(dict,)):
         try:
             return misc.decode_msgpack(blob, root_types=root_types)
-        except ValueError:
-            exc.raise_with_cause(
-                exc.JobFailure,
-                "Failed to deserialize object from"
-                " msgpack blob (of length %s)" % len(blob),
-            )
+        except ValueError as e:
+            raise exc.JobFailure(
+                "Failed to deserialize object from msgpack blob (of length %s)"
+                % len(blob)
+            ) from e
 
     _decode_owner = staticmethod(misc.binary_decode)
 
@@ -1101,12 +1099,11 @@ return cmsgpack.pack(result)
     def _get_script(self, name):
         try:
             return self._scripts[name]
-        except KeyError:
-            exc.raise_with_cause(
-                exc.NotFound,
-                "Can not access %s script (has this"
-                " board been connected?)" % name,
-            )
+        except KeyError as e:
+            raise exc.NotFound(
+                "Can not access %s script (has this board been connected?)"
+                % name
+            ) from e
 
     @base.check_who
     def trash(self, job, who):

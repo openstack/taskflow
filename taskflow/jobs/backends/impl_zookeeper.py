@@ -110,30 +110,26 @@ class ZookeeperJob(base.Job):
                 return trans_func(attr)
             else:
                 return attr
-        except k_exceptions.NoNodeError:
-            excp.raise_with_cause(
-                excp.NotFound,
-                "Can not fetch the %r attribute of job %s (%s),"
-                " path %s not found" % (attr_name, self.uuid, self.path, path),
-            )
-        except self._client.handler.timeout_exception:
-            excp.raise_with_cause(
-                excp.JobFailure,
-                "Can not fetch the %r attribute of job %s (%s),"
-                " operation timed out" % (attr_name, self.uuid, self.path),
-            )
-        except k_exceptions.SessionExpiredError:
-            excp.raise_with_cause(
-                excp.JobFailure,
-                "Can not fetch the %r attribute of job %s (%s),"
-                " session expired" % (attr_name, self.uuid, self.path),
-            )
-        except (AttributeError, k_exceptions.KazooException):
-            excp.raise_with_cause(
-                excp.JobFailure,
-                "Can not fetch the %r attribute of job %s (%s),"
-                " internal error" % (attr_name, self.uuid, self.path),
-            )
+        except k_exceptions.NoNodeError as e:
+            raise excp.NotFound(
+                "Can not fetch the %r attribute of job %s (%s), "
+                "path %s not found" % (attr_name, self.uuid, self.path, path)
+            ) from e
+        except self._client.handler.timeout_exception as e:
+            raise excp.JobFailure(
+                "Can not fetch the %r attribute of job %s (%s), "
+                "operation timed out" % (attr_name, self.uuid, self.path)
+            ) from e
+        except k_exceptions.SessionExpiredError as e:
+            raise excp.JobFailure(
+                "Can not fetch the %r attribute of job %s (%s), "
+                "session expired" % (attr_name, self.uuid, self.path)
+            ) from e
+        except (AttributeError, k_exceptions.KazooException) as e:
+            raise excp.JobFailure(
+                "Can not fetch the %r attribute of job %s (%s), "
+                "internal error" % (attr_name, self.uuid, self.path)
+            ) from e
 
     @property
     def last_modified(self):
@@ -170,22 +166,19 @@ class ZookeeperJob(base.Job):
             job_data = misc.decode_json(raw_data)
         except k_exceptions.NoNodeError:
             pass
-        except k_exceptions.SessionExpiredError:
-            excp.raise_with_cause(
-                excp.JobFailure,
-                "Can not fetch the state of %s, session expired" % (self.uuid),
-            )
-        except self._client.handler.timeout_exception:
-            excp.raise_with_cause(
-                excp.JobFailure,
-                "Can not fetch the state of %s,"
-                " operation timed out" % (self.uuid),
-            )
-        except k_exceptions.KazooException:
-            excp.raise_with_cause(
-                excp.JobFailure,
-                "Can not fetch the state of %s, internal error" % (self.uuid),
-            )
+        except k_exceptions.SessionExpiredError as e:
+            raise excp.JobFailure(
+                "Can not fetch the state of %s, session expired" % (self.uuid)
+            ) from e
+        except self._client.handler.timeout_exception as e:
+            raise excp.JobFailure(
+                "Can not fetch the state of %s, operation timed out"
+                % (self.uuid)
+            ) from e
+        except k_exceptions.KazooException as e:
+            raise excp.JobFailure(
+                "Can not fetch the state of %s, internal error" % (self.uuid)
+            ) from e
         if not job_data:
             # No data this job has been completed (the owner that we might have
             # fetched will not be able to be fetched again, since the job node
@@ -425,20 +418,16 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
         try:
             maybe_children = self._client.get_children(self.path)
             self._on_job_posting(maybe_children, delayed=False)
-        except self._client.handler.timeout_exception:
-            excp.raise_with_cause(
-                excp.JobFailure, "Refreshing failure, operation timed out"
-            )
-        except k_exceptions.SessionExpiredError:
-            excp.raise_with_cause(
-                excp.JobFailure, "Refreshing failure, session expired"
-            )
+        except self._client.handler.timeout_exception as e:
+            raise excp.JobFailure(
+                "Refreshing failure, operation timed out"
+            ) from e
+        except k_exceptions.SessionExpiredError as e:
+            raise excp.JobFailure("Refreshing failure, session expired") from e
         except k_exceptions.NoNodeError:
             pass
-        except k_exceptions.KazooException:
-            excp.raise_with_cause(
-                excp.JobFailure, "Refreshing failure, internal error"
-            )
+        except k_exceptions.KazooException as e:
+            raise excp.JobFailure("Refreshing failure, internal error") from e
 
     def iterjobs(self, only_unclaimed=False, ensure_fresh=False):
         board_removal_func = lambda job: self._remove_job(job.path)
@@ -642,7 +631,7 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
                 )
             else:
                 message = "Job %s already claimed" % (job.uuid)
-            excp.raise_with_cause(excp.UnclaimableJob, message, cause=cause)
+            raise excp.UnclaimableJob(message) from cause
 
         with self._wrap(
             job.uuid, job.path, fail_msg_tpl="Claiming failure: %s"
@@ -673,20 +662,16 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
                     raise
                 else:
                     if isinstance(e.failures[0], k_exceptions.NoNodeError):
-                        excp.raise_with_cause(
-                            excp.NotFound,
-                            "Job %s not found to be claimed" % job.uuid,
-                            cause=e.failures[0],
-                        )
+                        raise excp.NotFound(
+                            "Job %s not found to be claimed" % job.uuid
+                        ) from e.failures[0]
                     if isinstance(e.failures[1], k_exceptions.NodeExistsError):
                         _unclaimable_try_find_owner(e.failures[1])
                     else:
-                        excp.raise_with_cause(
-                            excp.UnclaimableJob,
-                            "Job %s claim failed due to transaction"
-                            " not succeeding" % (job.uuid),
-                            cause=e,
-                        )
+                        raise excp.UnclaimableJob(
+                            "Job %s claim failed due to transaction "
+                            "not succeeding" % (job.uuid)
+                        ) from e
 
     @contextlib.contextmanager
     def _wrap(
@@ -704,18 +689,18 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
                 raise excp.NotFound(fail_msg_tpl % (job_uuid))
         try:
             yield
-        except self._client.handler.timeout_exception:
+        except self._client.handler.timeout_exception as e:
             fail_msg_tpl += ", operation timed out"
-            excp.raise_with_cause(excp.JobFailure, fail_msg_tpl % (job_uuid))
-        except k_exceptions.SessionExpiredError:
+            raise excp.JobFailure(fail_msg_tpl % (job_uuid)) from e
+        except k_exceptions.SessionExpiredError as e:
             fail_msg_tpl += ", session expired"
-            excp.raise_with_cause(excp.JobFailure, fail_msg_tpl % (job_uuid))
-        except k_exceptions.NoNodeError:
+            raise excp.JobFailure(fail_msg_tpl % (job_uuid)) from e
+        except k_exceptions.NoNodeError as e:
             fail_msg_tpl += ", unknown job"
-            excp.raise_with_cause(excp.NotFound, fail_msg_tpl % (job_uuid))
-        except k_exceptions.KazooException:
+            raise excp.NotFound(fail_msg_tpl % (job_uuid)) from e
+        except k_exceptions.KazooException as e:
             fail_msg_tpl += ", internal error"
-            excp.raise_with_cause(excp.JobFailure, fail_msg_tpl % (job_uuid))
+            raise excp.JobFailure(fail_msg_tpl % (job_uuid)) from e
 
     def find_owner(self, job):
         with self._wrap(
@@ -758,24 +743,21 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
                 )
             except k_exceptions.NodeExistsError:
                 pass
-            except self._client.handler.timeout_exception:
-                excp.raise_with_cause(
-                    excp.JobFailure,
-                    "Can not register entity %s under %s, operation"
-                    " timed out" % (entity.name, entity_path),
-                )
-            except k_exceptions.SessionExpiredError:
-                excp.raise_with_cause(
-                    excp.JobFailure,
-                    "Can not register entity %s under %s, session"
-                    " expired" % (entity.name, entity_path),
-                )
-            except k_exceptions.KazooException:
-                excp.raise_with_cause(
-                    excp.JobFailure,
-                    "Can not register entity %s under %s, internal"
-                    " error" % (entity.name, entity_path),
-                )
+            except self._client.handler.timeout_exception as e:
+                raise excp.JobFailure(
+                    "Can not register entity %s under %s, operation timed out"
+                    % (entity.name, entity_path)
+                ) from e
+            except k_exceptions.SessionExpiredError as e:
+                raise excp.JobFailure(
+                    "Can not register entity %s under %s, session expired"
+                    % (entity.name, entity_path)
+                ) from e
+            except k_exceptions.KazooException as e:
+                raise excp.JobFailure(
+                    "Can not register entity %s under %s, internal error"
+                    % (entity.name, entity_path)
+                ) from e
         else:
             raise excp.NotImplementedError(
                 "Not implemented for other entity type '%s'" % entity_type
@@ -789,17 +771,15 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
             try:
                 owner_data = self._get_owner_and_data(job)
                 lock_data, lock_stat, data, data_stat = owner_data
-            except k_exceptions.NoNodeError:
-                excp.raise_with_cause(
-                    excp.NotFound,
-                    "Can not consume a job %s"
-                    " which we can not determine"
-                    " the owner of" % (job.uuid),
-                )
+            except k_exceptions.NoNodeError as e:
+                raise excp.NotFound(
+                    "Can not consume a job %s which we can not determine "
+                    "the owner of" % (job.uuid)
+                ) from e
             if lock_data.get("owner") != who:
                 raise excp.JobFailure(
-                    "Can not consume a job %s"
-                    " which is not owned by %s" % (job.uuid, who)
+                    "Can not consume a job %s which is not owned by %s"
+                    % (job.uuid, who)
                 )
             txn = self._client.transaction()
             txn.delete(job.lock_path, version=lock_stat.version)
@@ -815,17 +795,15 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
             try:
                 owner_data = self._get_owner_and_data(job)
                 lock_data, lock_stat, data, data_stat = owner_data
-            except k_exceptions.NoNodeError:
-                excp.raise_with_cause(
-                    excp.NotFound,
-                    "Can not abandon a job %s"
-                    " which we can not determine"
-                    " the owner of" % (job.uuid),
-                )
+            except k_exceptions.NoNodeError as e:
+                raise excp.NotFound(
+                    "Can not abandon a job %s which we can not determine "
+                    "the owner of" % (job.uuid)
+                ) from e
             if lock_data.get("owner") != who:
                 raise excp.JobFailure(
-                    "Can not abandon a job %s"
-                    " which is not owned by %s" % (job.uuid, who)
+                    "Can not abandon a job %s which is not owned by %s"
+                    % (job.uuid, who)
                 )
             txn = self._client.transaction()
             txn.delete(job.lock_path, version=lock_stat.version)
@@ -837,17 +815,15 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
             try:
                 owner_data = self._get_owner_and_data(job)
                 lock_data, lock_stat, data, data_stat = owner_data
-            except k_exceptions.NoNodeError:
-                excp.raise_with_cause(
-                    excp.NotFound,
-                    "Can not trash a job %s"
-                    " which we can not determine"
-                    " the owner of" % (job.uuid),
-                )
+            except k_exceptions.NoNodeError as e:
+                raise excp.NotFound(
+                    "Can not trash a job %s which we can not determine "
+                    "the owner of" % (job.uuid)
+                ) from e
             if lock_data.get("owner") != who:
                 raise excp.JobFailure(
-                    "Can not trash a job %s"
-                    " which is not owned by %s" % (job.uuid, who)
+                    "Can not trash a job %s which is not owned by %s"
+                    % (job.uuid, who)
                 )
             trash_path = job.path.replace(self.path, self.trash_path)
             value = misc.binary_encode(jsonutils.dumps(data))
@@ -966,11 +942,9 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
         except (
             self._client.handler.timeout_exception,
             k_exceptions.KazooException,
-        ):
+        ) as e:
             self._client.remove_listener(self._state_change_listener)
-            excp.raise_with_cause(
-                excp.JobFailure, "Failed to connect to zookeeper"
-            )
+            raise excp.JobFailure("Failed to connect to zookeeper") from e
         try:
             if strutils.bool_from_string(
                 self._conf.get('check_compatible'), default=True
@@ -999,10 +973,8 @@ class ZookeeperJobBoard(base.NotifyingJobBoard):
             exc_type, exc, exc_tb = sys.exc_info()
             try:
                 try_clean()
-                excp.raise_with_cause(
-                    excp.JobFailure,
-                    "Failed to do post-connection initialization",
-                    cause=exc,
-                )
+                raise excp.JobFailure(
+                    "Failed to do post-connection initialization"
+                ) from exc
             finally:
                 del (exc_type, exc, exc_tb)

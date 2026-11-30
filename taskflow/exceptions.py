@@ -16,23 +16,16 @@ import io
 import os
 import traceback
 
+from debtcollector import removals
 from oslo_utils import excutils
 from oslo_utils import reflection
 
 
+@removals.remove(message="Use 'raise ... from ...' instead.")
 def raise_with_cause(exc_cls, message, *args, **kwargs):
-    """Helper to raise + chain exceptions (when able) and associate a *cause*.
+    """Helper to raise and chain exceptions and associate a *cause*.
 
-    NOTE(harlowja): Since in py3.x exceptions can be chained (due to
-    :pep:`3134`) we should try to raise the desired exception with the given
-    *cause* (or extract a *cause* from the current stack if able) so that the
-    exception formats nicely in old and new versions of python. Since py2.x
-    does **not** support exception chaining (or formatting) our root exception
-    class has a :py:meth:`~taskflow.exceptions.TaskFlowException.pformat`
-    method that can be used to get *similar* information instead (and this
-    function makes sure to retain the *cause* in that case as well so
-    that the :py:meth:`~taskflow.exceptions.TaskFlowException.pformat` method
-    shows them).
+    Use native exception chaining (``raise ... from ...``) instead.
 
     :param exc_cls: the :py:class:`~taskflow.exceptions.TaskFlowException`
                     class to raise.
@@ -52,17 +45,12 @@ def raise_with_cause(exc_cls, message, *args, **kwargs):
 class TaskFlowException(Exception):
     """Base class for *most* exceptions emitted from this library.
 
-    NOTE(harlowja): in later versions of python we can likely remove the need
-    to have a ``cause`` here as PY3+ have implemented :pep:`3134` which
-    handles chaining in a much more elegant manner.
-
     :param message: the exception message, typically some string that is
                     useful for consumers to view when debugging or analyzing
                     failures.
     :param cause: the cause of the exception being raised, when provided this
-                  should itself be an exception instance, this is useful for
-                  creating a chain of exceptions for versions of python where
-                  this is not yet implemented/supported natively.
+                  should itself be an exception instance. Native exception
+                  chaining with ``raise ... from ...`` is preferred.
     """
 
     def __init__(self, message, cause=None):
@@ -71,7 +59,9 @@ class TaskFlowException(Exception):
 
     @property
     def cause(self):
-        return self._cause
+        if self._cause is not None:
+            return self._cause
+        return self.__cause__
 
     def __str__(self):
         return self.pformat()

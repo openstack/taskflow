@@ -191,17 +191,15 @@ class _ProviderLocator:
                         )
                     except exceptions.DisallowedAccess as e:
                         if e.state != states.IGNORE:
-                            exceptions.raise_with_cause(
-                                exceptions.NotFound,
-                                "Expected to be able to find output %r"
-                                " produced by %s but was unable to get at"
-                                " that providers results" % (looking_for, p),
-                            )
+                            raise exceptions.NotFound(
+                                "Expected to be able to find output %r "
+                                "produced by %s but was unable to get at "
+                                "that providers results" % (looking_for, p)
+                            ) from e
                         else:
                             LOG.trace(
-                                "Avoiding using the results of"
-                                " %r (from %s) for name %r because"
-                                " it was ignored",
+                                "Avoiding using the results of %r (from %s) "
+                                "for name %r because it was ignored",
                                 p.name,
                                 p,
                                 looking_for,
@@ -274,13 +272,12 @@ def _item_from_single(provider, container, looking_for):
     """Returns item from a *single* provider."""
     try:
         return _item_from(container, provider.index)
-    except _EXTRACTION_EXCEPTIONS:
-        exceptions.raise_with_cause(
-            exceptions.NotFound,
-            "Unable to find result %r, expected to be able to find it"
-            " created by %s but was unable to perform successful"
-            " extraction" % (looking_for, provider),
-        )
+    except _EXTRACTION_EXCEPTIONS as e:
+        raise exceptions.NotFound(
+            "Unable to find result %r, expected to be able to find it "
+            "created by %s but was unable to perform successful "
+            "extraction" % (looking_for, provider)
+        ) from e
 
 
 def _item_from_first_of(providers, looking_for):
@@ -514,10 +511,10 @@ class Storage:
     def _atomdetail_by_name(self, atom_name, expected_type=None, clone=False):
         try:
             ad = self._flowdetail.find(self._atom_name_to_uuid[atom_name])
-        except KeyError:
-            exceptions.raise_with_cause(
-                exceptions.NotFound, "Unknown atom name '%s'" % atom_name
-            )
+        except KeyError as e:
+            raise exceptions.NotFound(
+                "Unknown atom name '%s'" % atom_name
+            ) from e
         else:
             # TODO(harlowja): we need to figure out how to get away from doing
             # these kinds of type checks in general (since they likely mean
@@ -718,13 +715,11 @@ class Storage:
         )
         try:
             failures = clone.last_failures
-        except exceptions.NotFound:
-            exceptions.raise_with_cause(
-                exceptions.StorageFailure,
-                "Unable to fetch most recent retry"
-                " failures so new retry failure can"
-                " be inserted",
-            )
+        except exceptions.NotFound as e:
+            raise exceptions.StorageFailure(
+                "Unable to fetch most recent retry failures so new retry "
+                "failure can be inserted"
+            ) from e
         else:
             if failed_atom_name not in failures:
                 failures[failed_atom_name] = failure
@@ -786,17 +781,14 @@ class Storage:
             )
         except exceptions.DisallowedAccess as e:
             if e.state == states.IGNORE:
-                exceptions.raise_with_cause(
-                    exceptions.NotFound,
-                    "Result for atom '%s' execution"
-                    " is not known (as it was"
-                    " ignored)" % atom_name,
-                )
+                raise exceptions.NotFound(
+                    "Result for atom '%s' execution is not known (as it was "
+                    "ignored)" % atom_name
+                ) from e
             else:
-                exceptions.raise_with_cause(
-                    exceptions.NotFound,
-                    "Result for atom '%s' execution is not known" % atom_name,
-                )
+                raise exceptions.NotFound(
+                    "Result for atom '%s' execution is not known" % atom_name
+                ) from e
         else:
             return results
 
@@ -830,17 +822,14 @@ class Storage:
             )
         except exceptions.DisallowedAccess as e:
             if e.state == states.IGNORE:
-                exceptions.raise_with_cause(
-                    exceptions.NotFound,
-                    "Result for atom '%s' revert is"
-                    " not known (as it was"
-                    " ignored)" % atom_name,
-                )
+                raise exceptions.NotFound(
+                    "Result for atom '%s' revert is not known (as it was "
+                    "ignored)" % atom_name
+                ) from e
             else:
-                exceptions.raise_with_cause(
-                    exceptions.NotFound,
-                    "Result for atom '%s' revert is not known" % atom_name,
-                )
+                raise exceptions.NotFound(
+                    "Result for atom '%s' revert is not known" % atom_name
+                ) from e
         else:
             return results
 

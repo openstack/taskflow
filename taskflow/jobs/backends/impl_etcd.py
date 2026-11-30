@@ -622,10 +622,8 @@ class EtcdJobBoard(base.JobBoard):
                 (self._watcher, self._watcher_cancel) = (
                     self._client.watch_prefix(watch_url)
                 )
-            except etcd3gw.exceptions.ConnectionFailedError:
-                exc.raise_with_cause(
-                    exc.JobFailure, "Failed to connect to Etcd"
-                )
+            except etcd3gw.exceptions.ConnectionFailedError as e:
+                raise exc.JobFailure("Failed to connect to Etcd") from e
             self._watcher_thd = threading.Thread(target=self._watcher_thread)
             self._watcher_thd.start()
 

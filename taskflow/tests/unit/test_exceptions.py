@@ -39,19 +39,41 @@ class TestExceptions(test.TestCase):
         self.assertIsNotNone(capture)
         self.assertGreater(len(capture.pformat()), 0)
 
-    def test_raise_with(self):
+    def test_native_chaining(self):
         capture = None
         try:
             raise OSError('broken')
-        except Exception:
+        except Exception as cause:
             try:
-                exc.raise_with_cause(exc.TaskFlowException, 'broken')
+                raise exc.TaskFlowException('broken') from cause
             except Exception as e:
                 capture = e
         self.assertIsNotNone(capture)
         self.assertIsInstance(capture, exc.TaskFlowException)
-        self.assertIsNotNone(capture.cause)
         self.assertIsInstance(capture.cause, OSError)
+        self.assertIs(capture.cause, capture.__cause__)
+
+    def test_no_cause(self):
+        self.assertIsNone(exc.TaskFlowException('broken').cause)
+
+    def test_explicit_cause_precedence(self):
+        cause = OSError('explicit cause')
+        try:
+            raise exc.TaskFlowException(
+                'broken', cause=cause
+            ) from ValueError()
+        except exc.TaskFlowException as e:
+            self.assertIs(e.cause, cause)
+
+    def test_native_chaining_suppressed(self):
+        try:
+            try:
+                raise OSError('hidden')
+            except OSError:
+                raise exc.TaskFlowException('broken') from None
+        except exc.TaskFlowException as e:
+            self.assertIsNone(e.cause)
+            self.assertNotIn('hidden', e.pformat())
 
     def test_no_looping(self):
         causes = []
@@ -72,12 +94,10 @@ class TestExceptions(test.TestCase):
             try:
                 try:
                     raise OSError("Didn't work")
-                except OSError:
-                    exc.raise_with_cause(
-                        exc.TaskFlowException, "It didn't go so well"
-                    )
-            except exc.TaskFlowException:
-                exc.raise_with_cause(exc.TaskFlowException, "I Failed")
+                except OSError as e:
+                    raise exc.TaskFlowException("It didn't go so well") from e
+            except exc.TaskFlowException as e:
+                raise exc.TaskFlowException("I Failed") from e
         except exc.TaskFlowException as e:
             ex = e
 
@@ -110,7 +130,10 @@ class TestExceptions(test.TestCase):
             raise OSError('broken')
         except Exception:
             try:
-                exc.raise_with_cause(exc.TaskFlowException, 'broken')
+                with self.assertWarnsRegex(
+                    DeprecationWarning, 'Use .*raise .* from .* instead'
+                ):
+                    exc.raise_with_cause(exc.TaskFlowException, 'broken')
             except Exception as e:
                 capture = e
         self.assertIsNotNone(capture)

@@ -1,0 +1,8 @@
+---
+deprecations:
+  - |
+    The ``taskflow.exceptions.raise_with_cause`` helper is deprecated.
+    Use Python's native exception chaining, for example
+    ``raise exceptions.StorageFailure("message") from cause``, instead.
+    The ``TaskFlowException.cause`` property and ``pformat()`` method
+    now also recognize native exception chains.
