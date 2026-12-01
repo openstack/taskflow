@@ -14,7 +14,6 @@
 #    under the License.
 
 import contextlib
-import errno
 import os
 import shutil
 
@@ -34,15 +33,14 @@ def _storagefailure_wrapper():
         yield
     except exc.TaskFlowException:
         raise
+    except FileNotFoundError as e:
+        exc.raise_with_cause(
+            exc.NotFound, 'Item not found: %s' % e.filename, cause=e
+        )
     except Exception as e:
-        if isinstance(e, (IOError, OSError)) and e.errno == errno.ENOENT:
-            exc.raise_with_cause(
-                exc.NotFound, 'Item not found: %s' % e.filename, cause=e
-            )
-        else:
-            exc.raise_with_cause(
-                exc.StorageFailure, "Storage backend internal error", cause=e
-            )
+        exc.raise_with_cause(
+            exc.StorageFailure, "Storage backend internal error", cause=e
+        )
 
 
 class DirBackend(path_based.PathBasedBackend):
@@ -154,9 +152,8 @@ class Connection(path_based.PathBasedConnection):
         with _storagefailure_wrapper():
             try:
                 os.symlink(src_path, dest_path)
-            except OSError as e:
-                if e.errno != errno.EEXIST:
-                    raise
+            except FileExistsError:
+                pass
 
     @contextlib.contextmanager
     def _transaction(self):

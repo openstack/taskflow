@@ -361,7 +361,7 @@ class EngineLinearFlowTest(utils.EngineTestBase):
                     else:
                         engine_states[engine_state] += 1
                     if engine_states.get(states.SCHEDULING) == 2:
-                        engine_state = engine_it.throw(IOError("I Broke"))
+                        engine_state = engine_it.throw(OSError("I Broke"))
                         if engine_state not in engine_states:
                             engine_states[engine_state] = 1
                         else:
@@ -369,7 +369,7 @@ class EngineLinearFlowTest(utils.EngineTestBase):
                 except StopIteration:
                     break
 
-        self.assertRaises(IOError, _run_engine_and_raise)
+        self.assertRaises(OSError, _run_engine_and_raise)
         self.assertEqual(states.FAILURE, engine.storage.get_flow_state())
 
     def test_sequential_flow_one_task(self):

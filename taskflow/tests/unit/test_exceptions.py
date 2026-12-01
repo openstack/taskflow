@@ -22,18 +22,18 @@ class TestExceptions(test.TestCase):
     def test_cause(self):
         capture = None
         try:
-            raise exc.TaskFlowException("broken", cause=IOError("dead"))
+            raise exc.TaskFlowException("broken", cause=OSError("dead"))
         except Exception as e:
             capture = e
         self.assertIsNotNone(capture)
         self.assertIsInstance(capture, exc.TaskFlowException)
         self.assertIsNotNone(capture.cause)
-        self.assertIsInstance(capture.cause, IOError)
+        self.assertIsInstance(capture.cause, OSError)
 
     def test_cause_pformat(self):
         capture = None
         try:
-            raise exc.TaskFlowException("broken", cause=IOError("dead"))
+            raise exc.TaskFlowException("broken", cause=OSError("dead"))
         except Exception as e:
             capture = e
         self.assertIsNotNone(capture)
@@ -51,7 +51,7 @@ class TestExceptions(test.TestCase):
         self.assertIsNotNone(capture)
         self.assertIsInstance(capture, exc.TaskFlowException)
         self.assertIsNotNone(capture.cause)
-        self.assertIsInstance(capture.cause, IOError)
+        self.assertIsInstance(capture.cause, OSError)
 
     def test_no_looping(self):
         causes = []
@@ -84,7 +84,7 @@ class TestExceptions(test.TestCase):
         self.assertIsNotNone(ex)
         self.assertIsInstance(ex, exc.TaskFlowException)
         self.assertIsInstance(ex.cause, exc.TaskFlowException)
-        self.assertIsInstance(ex.cause.cause, IOError)
+        self.assertIsInstance(ex.cause.cause, OSError)
 
         p_msg = ex.pformat()
         p_str_msg = str(ex)
@@ -116,6 +116,6 @@ class TestExceptions(test.TestCase):
         self.assertIsNotNone(capture)
         self.assertIsInstance(capture, exc.TaskFlowException)
         self.assertIsNotNone(capture.cause)
-        self.assertIsInstance(capture.cause, IOError)
+        self.assertIsInstance(capture.cause, OSError)
         self.assertIsNotNone(capture.__cause__)
-        self.assertIsInstance(capture.__cause__, IOError)
+        self.assertIsInstance(capture.__cause__, OSError)
