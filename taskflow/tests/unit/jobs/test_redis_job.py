@@ -199,6 +199,7 @@ class RedisJobboardTest(test.TestCase, base.BoardTestMixin):
             'sentinel_kwargs': None,
             'ssl': True,
             'ssl_ca_certs': '/etc/ssl/certs',
+            'ssl_ciphers': 'allowed_ciphers',
         }
         with mock.patch('redis.sentinel.Sentinel') as mock_sentinel:
             impl_redis.RedisJobBoard('test-board', conf)
@@ -207,6 +208,7 @@ class RedisJobboardTest(test.TestCase, base.BoardTestMixin):
                 'password': 'secret',
                 'ssl': True,
                 'ssl_ca_certs': '/etc/ssl/certs',
+                'ssl_ciphers': 'allowed_ciphers',
                 'maint_notifications_config': mock.ANY,
             }
             mock_sentinel.assert_called_once_with(

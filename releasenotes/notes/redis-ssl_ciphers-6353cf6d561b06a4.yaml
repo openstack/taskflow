@@ -1,0 +1,4 @@
+---
+features:
+  - |
+    The Redis job backend now supports the ``ssl_ciphers`` parameter.

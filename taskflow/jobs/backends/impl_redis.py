@@ -315,6 +315,7 @@ class RedisJobBoard(base.JobBoard):
             ('ssl_certfile', str),
             ('ssl_cert_reqs', str),
             ('ssl_ca_certs', str),
+            ('ssl_ciphers', str),
             # See: http://www.rediscookbook.org/multiple_databases.html
             ('db', int),
         ]
