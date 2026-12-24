@@ -111,9 +111,9 @@ quote-style = "preserve"
 docstring-code-format = true
 
 [tool.ruff.lint]
-select = ["E", "F", "G", "LOG", "S", "W"]
+select = ["E", "F", "G", "LOG", "S", "UP", "W"]
 external = ["H"]
-ignore = ["E402", "E721", "E731", "E741"]
+ignore = ["E402", "E721", "E731", "E741", "UP031", "UP032"]
 
 [tool.ruff.lint.per-file-ignores]
 "taskflow/examples/*" = ["S"]
