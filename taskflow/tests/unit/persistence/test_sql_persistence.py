@@ -18,7 +18,13 @@ import os
 import random
 import tempfile
 
+import sqlalchemy as sa
 import testtools
+
+from taskflow.persistence import backends
+from taskflow.persistence.backends import impl_sqlalchemy
+from taskflow import test
+from taskflow.tests.unit.persistence import base
 
 
 # NOTE(harlowja): by default this will test against sqlite using a temporary
@@ -35,13 +41,6 @@ import testtools
 USER = "openstack_citest"
 PASSWD = "openstack_citest"
 DATABASE = "tftest_" + ''.join(random.choice('0123456789') for _ in range(12))
-
-import sqlalchemy as sa
-
-from taskflow.persistence import backends
-from taskflow.persistence.backends import impl_sqlalchemy
-from taskflow import test
-from taskflow.tests.unit.persistence import base
 
 
 def _get_connect_string(backend, user, passwd, database=None, variant=None):

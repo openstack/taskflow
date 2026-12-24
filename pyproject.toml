@@ -113,8 +113,10 @@ docstring-code-format = true
 [tool.ruff.lint]
 select = ["E", "F", "G", "LOG", "S", "UP", "W"]
 external = ["H"]
-ignore = ["E402", "E721", "E731", "E741", "UP031", "UP032"]
+ignore = ["E721", "E731", "E741", "UP031", "UP032"]
 
 [tool.ruff.lint.per-file-ignores]
-"taskflow/examples/*" = ["S"]
+"taskflow/examples/*" = ["E402", "S"]
 "taskflow/tests/*" = ["S"]
+"taskflow/persistence/backends/sqlalchemy/alembic/versions/*" = ["E402"]
+"tools*" = ["E402"]
